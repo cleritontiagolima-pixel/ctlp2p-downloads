@@ -57,6 +57,12 @@ jobs:
           file ctlp2p.apk | grep -qiE 'android package|zip archive' \
             || { echo 'o arquivo recebido nao e um APK'; exit 1; }
           sha256sum ctlp2p.apk
+          # Se o .sha256 veio junto (caminho automatico), conferir tambem.
+          if [ -f ctlp2p.apk.sha256 ]; then
+            echo "--- ctlp2p.apk.sha256 ---"
+            cat ctlp2p.apk.sha256
+            sha256sum -c ctlp2p.apk.sha256
+          fi
 
       - name: Anexar na release
         env:
@@ -67,10 +73,13 @@ jobs:
           set -euo pipefail
           VER="${VER#apk/}"
           echo "release: $VER"
+          # Anexa o APK e, quando existir, o .sha256 (verificacao de download).
+          ASSETS="ctlp2p.apk"
+          if [ -f ctlp2p.apk.sha256 ]; then ASSETS="$ASSETS ctlp2p.apk.sha256"; fi
           if gh release view "$VER" > /dev/null 2>&1; then
-            gh release upload "$VER" ctlp2p.apk --clobber
+            gh release upload "$VER" $ASSETS --clobber
           else
-            gh release create "$VER" ctlp2p.apk \
+            gh release create "$VER" $ASSETS \
               --title "CTL P2P — APK para clientes" \
               --notes "Aplicativo Android (APK) do app CTL P2P.
 
